@@ -1,29 +1,32 @@
-# LATTICE-C2 Tactical Rescue Commander (`rescue-commander`)
-
-## 1. 지금 바로 실행 (로봇 연결 전 MOCK 리허설)
-
-압축을 푼 폴더에서 터미널에 아래 한 줄만 치면 됩니다:
-
-```bash
-chmod +x run.sh && ./run.sh
-```
-
-또는 직접 실행:
-
-```bash
+LATTICE-C2 // Dream-1 Tactical Rescue CommanderVoice- and pinpoint-commanded tactical rescue robot powered by Dream-1 — built for Ralphthon DayDream @muShenzhen (Dec 5, 2026) on the Seeed Studio reBot Arm B601-RS.1. Overview & MotivationIn hazardous disaster zones (active fires, collapsed structures, chemical spills), sending human responders is dangerous, while traditional teleoperation requires trained joystick operators and fragile custom code.LATTICE-C2 demonstrates a new Physical AI paradigm: Human Commander → Natural Language / Map Pinpoint → Dream-1 (Vision-Language Manipulation) → Physical Robot Arm. Any commander — with zero robotics experience — can inspect an aerial disaster feed, zoom into a sector, drop a precision waypoint pin or speak naturally ("Rescue the survivor near the fire"), and dispatch Dream-1 to physically extract the trapped survivor to the safe zone (LZ-ALPHA).2. Core FeaturesCapabilityWhat It DoesWhy It MattersDefense C2 / MIL-STD-2525 HUDHigh-angle urban disaster drone view with NATO-inspired affiliation frames, animated fire & white-flag SOS assets, and realistic survivor trackingInstant situational awareness for operators under pressure2.3x Optical Sector Zoom & FLIR ViewDouble-click any sector (or click ZOOM) for close-up inspection; toggle EO-COLOR ↔ FLIR WHOT thermal viewLets commanders verify hazards before dispatching the armPrecision Mouse Pinpoint + Voice NetClick anywhere on the map to drop a GPS pin (PIN-01) or speak via bilingual (EN/KR) Push-to-Talk voice recognitionWorks even when target objects are ambiguous — combines spatial pinpointing with natural languageDual-Feed Robot Eye (Natural RGB)Dedicated ROBOT EYE // WRIST·SCENE CAM panel shows the robot's live camera feed alongside the commander mapKeeps human situational awareness (thermal/HUD) separate from Dream-1's clean Natural RGB inputProduction Safety Harness (rescue_server.py)1-click MOCK SIM ↔ LIVE ROBOT (dreamcli robot run) toggle, single-task busy lock, 18s timeout guard, and instant Esc E-STOPPrevents overlapping audience commands and guards against Dream-1 non-termination on a 48V high-torque arm3. System Architecture[Human Commander: Voice (EN/KR) or Map Pinpoint]
+                      │
+                      ▼
+[LATTICE-C2 Web Console (rescue_ui.html)]  ◄──  Live USB/MJPEG Robot Eye Feed
+                      │  POST /api/dispatch, /api/mode, /api/estop
+                      ▼
+[FastAPI Safety Harness (rescue_server.py)]
+  ├── Optional Gemini 4 Neon intent parser (/api/parse)
+  ├── Busy Lock + 18s Timeout Guard + Esc E-STOP Kill
+  └── 1-Click Switch: MOCK SIM  ◄──►  LIVE ROBOT
+                      │
+                      ▼
+[Dream-1 API via `dreamcli robot run` / `dreamcli example yam-mujoco`]
+                      │
+                      ▼
+[Seeed Studio reBot Arm B601-RS (6+1 DoF, 2.5kg payload, 754mm reach)]
+4. Quickstart (Judges & Reviewers)Option A — Instant Browser Demo (Zero Setup)Open index.html directly in Chrome (or via GitHub Pages) to test the full interactive tactical simulator:Click ▶ AUTO SHOW for an automated 1-click mission walkthrough.Double-click any sector (or click 🔍 확대) to zoom 2.3x, click next to a survivor to drop PIN-01, and click 🎯 Extract at Pin (or press the mic button).Option B — Full Local Harness + Live Robot / MuJoCo Sim# 1. Activate Python 3.12 environment & install dependencies
 source ~/dream-env/bin/activate
 pip install -r requirements.txt
-MOCK_MODE=true uvicorn rescue_server:app --host 127.0.0.1 --port 8095 --reload
-```
 
-브라우저에서 **`http://127.0.0.1:8095/`** 를 열면 전술 C2 화면이 바로 뜹니다. (`dreamcli setup`이 쓰는 8092 포트와 안 겹치도록 **8095 포트**를 씁니다!)
+# 2. Configure API key safely via environment variable (never commit .env)
+cp .env.example .env
+export DREAM_API_KEY="dl_live_your_key_here"
+export DREAM_CONFIG="$HOME/.dreamlabs/station.yaml"
 
-## 2. 나중에 로봇팔(reBot B601-RS) 연결했을 때
-
-1. `ls /dev/cu.usb*`로 포트 확인 후 `~/my_robot/my_robot.yaml` (또는 `~/.dreamlabs/station.yaml`) 저장
-2. `dreamcli robot run --config ~/my_robot/my_robot.yaml --task "Pick up the white bear" --dry-run --view`로 카메라·관절 1회 확인
-3. 화면 우상단의 **`MOCK SIM`** 버튼을 클릭해 **`LIVE ROBOT`**으로 전환!
-4. 이제 지도에서 생존자 옆에 **점(핀)을 찍고 `🎯 이 지점 생존자 구출`** 또는 음성 명령을 내리면 실제 `dreamcli robot run`이 실행됩니다.
-
-- 비상 정지: 키보드 `Esc` 또는 우상단 빨간 `⛔ E-STOP` 버튼 (실행 중인 `dreamcli` 프로세스를 즉시 중단합니다)
-- 선택 옵션: `export GEMINI_API_KEY="본인_키"`를 넣고 실행하면 Gemini 4 Neon 자연어 파서도 함께 활성화됩니다.
+# 3. Launch local C2 server (runs on port 8095 to avoid conflict with dreamcli setup on 8092)
+chmod +x run.sh && ./run.sh
+Open http://127.0.0.1:8095/ in Chrome, click ▶ CAM ON to attach the robot's USB camera, and click MOCK SIM → LIVE ROBOT once your --dry-run --view check passes.5. Testing Without Physical Hardware (Dream YAM Sim)source ~/dream-env/bin/activate
+export DREAM_API_KEY="dl_live_your_key_here"
+dreamcli example yam-mujoco
+# Example task: "Put the orange into the white bowl"
+6. Security & Safety NotesNo hardcoded secrets: DREAM_API_KEY and GEMINI_API_KEY are loaded exclusively from environment variables and excluded via .gitignore.High-torque hardware safety: Always keep hands clear of the 754mm reach envelope of the reBot Arm B601-RS, support the arm when torque is released, and use Esc or ⛔ E-STOP to terminate dreamcli immediately.
